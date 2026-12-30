@@ -68,7 +68,29 @@ jobs:
         with:
           distribution: zulu
           java-version: ${{ steps.java.outputs.versiones }}
+      - name: Arreglar Fx.java
+        run: |
+          python3 - <<'PY'
+          import os
+          ruta = os.environ['GITHUB_WORKSPACE'] + '/plantilla/src/main/java/com/bigfloppa/mod/Fx.java'
+          codigo = open(ruta, encoding='utf-8').read().rstrip()
+          if 'void spiral(' not in codigo:
+              nuevo = '''
+              public static void burst(net.minecraft.entity.Entity e, String name, int count, double spread) {
+                  burst(e.worldObj, name, e.posX, e.boundingBox.minY + e.height * 0.5D, e.posZ, count, spread, 0.02D);
+              }
 
+              public static void spiral(net.minecraft.entity.Entity e, String name) {
+                  for (int i = 0; i < 24; i++) {
+                      double a = i * Math.PI / 6.0D;
+                      burst(e.worldObj, name, e.posX + Math.cos(a), e.boundingBox.minY + i * 0.09D,
+                              e.posZ + Math.sin(a), 1, 0.0D, 0.0D);
+                  }
+              }
+          }
+          '''
+              open(ruta, 'w', encoding='utf-8').write(codigo[:codigo.rindex('}')] + nuevo)
+          PY
       - name: Compilar
         working-directory: plantilla
         env:
